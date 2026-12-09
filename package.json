@@ -1,0 +1,16 @@
+{
+  "name": "oxyfuscator",
+  "version": "0.9.0",
+  "description": "TypeScript Lua/Luau obfuscator with composable protection passes.",
+  "type": "module",
+  "bin": {
+    "oxyfuscator": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/cli.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

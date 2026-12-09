@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Oxyfuscator v0.9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #06090f;
+  --surface:  #0c111c;
+  --panel:    #101624;
+  --border:   #1c2538;
+  --border2:  #263045;
+  --blue:     #38bdf8;
+  --blue-dim: #1e7ba8;
+  --blue-glow:#38bdf822;
+  --lime:     #a3e635;
+  --red:      #f87171;
+  --text:     #c8d8f0;
+  --dim:      #5a6f8a;
+  --mono:     'JetBrains Mono', monospace;
+  --sans:     'Space Grotesk', system-ui, sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5}
+body{min-height:100vh;display:flex;flex-direction:column}
+
+/* ── top bar ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;border-bottom:1px solid var(--border);
+  background:var(--surface);
+  position:sticky;top:0;z-index:10;
+}
+.wordmark{
+  font-family:var(--mono);font-weight:500;font-size:14px;
+  color:var(--text);letter-spacing:-.01em;
+  display:flex;align-items:center;gap:10px;
+}
+.wordmark-icon{
+  width:26px;height:26px;border-radius:50%;
+  background:conic-gradient(from 180deg,var(--blue),var(--blue-dim),var(--bg),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:500;color:var(--bg);
+  box-shadow:0 0 10px var(--blue-glow);
+}
+.wordmark-ver{font-size:11px;color:var(--dim);font-weight:400}
+.topbar-links{display:flex;gap:4px}
+.topbar-links a{
+  font-size:12px;color:var(--dim);text-decoration:none;
+  padding:5px 12px;border-radius:4px;transition:color .15s,background .15s;
+}
+.topbar-links a:hover{color:var(--text);background:var(--border)}
+
+/* ── main ── */
+main{flex:1;max-width:1100px;width:100%;margin:0 auto;padding:32px 28px 48px}
+
+/* ── controls row ── */
+.controls{
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;
+  padding:20px 0 24px;border-bottom:1px solid var(--border);margin-bottom:24px;
+}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11px;color:var(--dim);letter-spacing:.04em}
+
+/* preset buttons */
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.preset-btn{
+  font-family:var(--mono);font-size:12px;
+  padding:8px 18px;border:1px solid var(--border2);
+  background:var(--panel);color:var(--dim);
+  cursor:pointer;border-radius:3px;transition:all .15s;
+}
+.preset-btn:hover{border-color:var(--blue-dim);color:var(--text)}
+.preset-btn.active{
+  border-color:var(--blue);color:var(--blue);
+  background:var(--blue-glow);
+}
+
+/* seed input */
+.seed-wrap{display:flex;align-items:center;gap:8px}
+.seed-input{
+  font-family:var(--mono);font-size:12px;
+  background:var(--panel);border:1px solid var(--border2);
+  color:var(--text);padding:8px 12px;width:120px;border-radius:3px;
+  outline:none;transition:border-color .15s;
+}
+.seed-input:focus{border-color:var(--blue-dim)}
+.seed-roll{
+  font-size:16px;cursor:pointer;background:none;border:none;
+  color:var(--dim);transition:color .15s;line-height:1;padding:4px;
+}
+.seed-roll:hover{color:var(--blue)}
+
+/* run button */
+.run-btn{
+  font-family:var(--mono);font-weight:500;font-size:13px;
+  padding:9px 28px;border-radius:3px;
+  background:var(--blue);color:var(--bg);border:none;cursor:pointer;
+  letter-spacing:.02em;transition:all .18s;white-space:nowrap;
+  margin-left:auto;
+}
+.run-btn:hover{background:#60cbf8;box-shadow:0 0 20px #38bdf844}
+.run-btn:disabled{background:var(--border);color:var(--dim);cursor:not-allowed;box-shadow:none}
+
+/* ── workspace ── */
+.workspace{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}}
+
+.pane{display:flex;flex-direction:column;border:1px solid var(--border);background:var(--surface)}
+.pane-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 14px;border-bottom:1px solid var(--border);background:var(--panel);
+}
+.pane-label{font-family:var(--mono);font-size:10px;color:var(--dim)}
+.pane-label span{color:var(--text)}
+.pane-actions{display:flex;gap:5px}
+.pane-action{
+  font-family:var(--mono);font-size:10px;padding:4px 10px;
+  border:1px solid var(--border2);background:transparent;color:var(--dim);
+  cursor:pointer;border-radius:2px;transition:all .13s;
+}
+.pane-action:hover{border-color:var(--blue-dim);color:var(--text)}
+.pane-action.dl{border-color:var(--blue-dim);color:var(--blue)}
+.pane-action.dl:hover{background:var(--blue-glow);border-color:var(--blue)}
+.pane-action:disabled{opacity:.3;pointer-events:none}
+
+/* upload zone */
+.upload-zone{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:8px;min-height:360px;
+  border:1.5px dashed var(--border2);margin:10px;cursor:pointer;
+  font-family:var(--mono);font-size:12px;color:var(--dim);text-align:center;
+  padding:32px;transition:all .18s;border-radius:2px;
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue-dim);color:var(--text);background:var(--blue-glow)}
+.upload-zone input{display:none}
+.upload-icon{font-size:28px;opacity:.4}
+
+/* code areas */
+.code-area{
+  flex:1;width:100%;min-height:360px;padding:14px;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65;
+  background:transparent;border:none;outline:none;resize:none;
+  color:#e2f0ff;caret-color:var(--blue);
+}
+.code-area::placeholder{color:var(--dim)}
+.output-box{
+  flex:1;min-height:360px;padding:14px;overflow:auto;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65;
+  color:#e2f0ff;white-space:pre-wrap;word-break:break-all;
+}
+.output-placeholder{color:var(--dim);font-style:italic}
+
+/* file info strip */
+.file-strip{
+  display:none;align-items:center;gap:10px;
+  padding:7px 14px;border-top:1px solid var(--border);
+  font-family:var(--mono);font-size:10px;color:var(--dim);
+}
+.file-strip.show{display:flex}
+.file-name{color:var(--text)}
+.file-size{color:var(--blue-dim)}
+.file-remove{
+  margin-left:auto;background:none;border:none;color:var(--dim);
+  cursor:pointer;font-size:12px;transition:color .13s;
+}
+.file-remove:hover{color:var(--red)}
+
+/* ── progress ── */
+.progress-wrap{padding:0 0 20px;display:none}
+.progress-wrap.show{display:block}
+.progress-track{height:2px;background:var(--border);position:relative}
+.progress-fill{height:100%;background:var(--blue);box-shadow:0 0 8px var(--blue);width:0%;transition:width .3s}
+.progress-label{font-family:var(--mono);font-size:10px;color:var(--blue-dim);margin-top:7px}
+
+/* ── stats ── */
+.stats{
+  display:none;flex-wrap:wrap;gap:28px;
+  padding:16px 0 0;margin-top:20px;border-top:1px solid var(--border);
+}
+.stats.show{display:flex}
+.stat{display:flex;flex-direction:column;gap:3px}
+.stat-label{font-family:var(--mono);font-size:9px;color:var(--dim)}
+.stat-value{font-family:var(--mono);font-size:13px;color:var(--text)}
+.stat-value.hi{color:var(--lime)}
+
+/* ── toast ── */
+#toast{
+  position:fixed;bottom:24px;right:24px;z-index:999;
+  font-family:var(--mono);font-size:11px;padding:9px 16px;
+  border:1px solid var(--lime);color:var(--lime);background:#060f06;
+  opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;
+  pointer-events:none;border-radius:2px;
+}
+#toast.show{opacity:1;transform:translateY(0)}
+#toast.err{border-color:var(--red);color:var(--red);background:#0f0606}
+
+/* ── footer ── */
+footer{
+  padding:16px 28px;border-top:1px solid var(--border);
+  font-family:var(--mono);font-size:10px;color:var(--dim);text-align:center;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wordmark">
+    <div class="wordmark-icon">O₂</div>
+    Oxyfuscator
+    <span class="wordmark-ver">v0.9</span>
+  </div>
+  <nav class="topbar-links">
+    <a href="https://github.com" target="_blank">GitHub</a>
+    <a href="#" id="readmeLink">README</a>
+  </nav>
+</div>
+
+<main>
+  <!-- controls -->
+  <div class="controls">
+    <div class="field">
+      <label>Preset</label>
+      <div class="presets">
+        <button class="preset-btn" data-preset="minimum">minimum</button>
+        <button class="preset-btn active" data-preset="balanced">balanced</button>
+        <button class="preset-btn" data-preset="maximum">maximum</button>
+        <button class="preset-btn" data-preset="swear">swear</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Seed</label>
+      <div class="seed-wrap">
+        <input class="seed-input" id="seedInput" type="number" placeholder="auto"/>
+        <button class="seed-roll" id="rollSeed" title="Random seed">⟳</button>
+      </div>
+    </div>
+    <button class="run-btn" id="runBtn">Obfuscate</button>
+  </div>
+
+  <!-- progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">running...</div>
+  </div>
+
+  <!-- workspace -->
+  <div class="workspace">
+
+    <!-- input -->
+    <div class="pane" id="inputPane">
+      <div class="pane-head">
+        <span class="pane-label"><span>Input</span> · Luau source</span>
+        <div class="pane-actions">
+          <button class="pane-action" id="pasteBtn">Paste</button>
+          <button class="pane-action" id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-icon">⬆</div>
+        <div>Drop a .lua / .luau file here<br>or click to browse</div>
+        <div style="font-size:10px;margin-top:4px">Max 30 MB</div>
+        <input type="file" id="fileInput" accept=".lua,.luau,.txt"/>
+      </div>
+      <textarea class="code-area" id="codeInput"
+        placeholder="-- paste your Luau source here..."
+        style="display:none"></textarea>
+      <div class="file-strip" id="fileStrip">
+        <span class="file-name" id="fileName"></span>
+        <span class="file-size" id="fileSize"></span>
+        <button class="file-remove" id="removeFile">✕</button>
+      </div>
+    </div>
+
+    <!-- output -->
+    <div class="pane">
+      <div class="pane-head">
+        <span class="pane-label"><span>Output</span> · Obfuscated</span>
+        <div class="pane-actions">
+          <button class="pane-action" id="copyBtn" disabled>Copy</button>
+          <button class="pane-action dl" id="dlBtn" disabled>Download</button>
+        </div>
+      </div>
+      <div class="output-box" id="outputBox">
+        <span class="output-placeholder">-- obfuscated output will appear here</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- stats -->
+  <div class="stats" id="statsBar">
+    <div class="stat"><span class="stat-label">Input</span><span class="stat-value" id="sIn">—</span></div>
+    <div class="stat"><span class="stat-label">Output</span><span class="stat-value hi" id="sOut">—</span></div>
+    <div class="stat"><span class="stat-label">Ratio</span><span class="stat-value" id="sRatio">—</span></div>
+    <div class="stat"><span class="stat-label">Preset</span><span class="stat-value hi" id="sPreset">—</span></div>
+    <div class="stat"><span class="stat-label">Seed</span><span class="stat-value" id="sSeed">—</span></div>
+    <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="sTime">—</span></div>
+  </div>
+</main>
+
+<footer>Oxyfuscator v0.9 · client-side · all processing happens in your browser · no data is sent anywhere</footer>
+<div id="toast"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+     OXYFUSCATOR ENGINE — all dist/ files inlined as ES modules
+     ══════════════════════════════════════════════════════════ -->
+<script type="module">
+
+// ── random.js ────────────────────────────────────────────────────────────────
+class XorShift32 {
+  constructor(seed) {
+    let value = seed | 0;
+    if (value === 0) value = 0x6d2b79f5;
+    this.state = value;
+  }
+  next() {
+    let x = this.state | 0;
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    this.state = x | 0;
+    return (x >>> 0) / 0x100000000;
+  }
+  int(min, max) {
+    if (max < min) [min, max] = [max, min];
+    return min + Math.floor(this.next() * (max - min + 1));
+  }
+  pick(values) {
+    if (values.length === 0) throw new Error("Cannot pick from an empty array.");
+    return values[this.int(0, values.length - 1)];
+  }
+}
+
+// ── names.js ─────────────────────────────────────────────────────────────────
+const SWEAR_NAMES = ["fuck","shit","damn","bastard","ass","crap","hell","motherfucker","bullshit","dumbass","shithead","fuckface","jackass","dipshit","asshat","fuckwit","shitbag","wanker","bollocks","arse"];
+const NORMAL_HEADS = ["l","I","O","v","x","q","z","_"];
+const NORMAL_TAIL  = "IlO01vxqz_";
+class NameFactory {
+  constructor(context) { this.context = context; this.used = new Set(); this.swearIndex = 0; }
+  next() {
+    if (this.context.options.preset === "swear") {
+      while (true) {
+        const base = SWEAR_NAMES[this.swearIndex % SWEAR_NAMES.length];
+        const round = Math.floor(this.swearIndex / SWEAR_NAMES.length);
+        this.swearIndex++;
+        const candidate = round === 0 ? base : `${base}_${round.toString(36)}`;
+        if (!this.used.has(candidate)) { this.used.add(candidate); return candidate; }
+      }
+    }
+    while (true) {
+      let name = this.context.random.pick(NORMAL_HEADS);
+      const length = this.context.random.int(5, 11);
+      for (let i = 1; i < length; i++) name += NORMAL_TAIL[this.context.random.int(0, NORMAL_TAIL.length - 1)];
+      if (!this.used.has(name)) { this.used.add(name); return name; }
+    }
+  }
+}
+
+// ── tokenizer.js ─────────────────────────────────────────────────────────────
+const KEYWORDS = new Set(["and","break","continue","do","else","elseif","end","export","false","for","function","if","in","local","nil","not","or","repeat","return","then","true","type","until","while"]);
+function isIdentStart(ch) { return /[A-Za-z_]/.test(ch); }
+function isIdent(ch) { return /[A-Za-z0-9_]/.test(ch); }
+function readLongBracket(source, start) {
+  if (source[start] !== "[") return null;
+  let i = start + 1, equals = 0;
+  while (source[i] === "=") { equals++; i++; }
+  if (source[i] !== "[") return null;
+  const close = "]" + "=".repeat(equals) + "]";
+  const end = source.indexOf(close, i + 1);
+  return end === -1 ? source.length : end + close.length;
+}
+function tokenize(source) {
+  const tokens = []; let i = 0, line = 1;
+  const push = (kind, text, tokenLine = line) => {
+    tokens.push({ kind, text, line: tokenLine });
+    line += (text.match(/\n/g) ?? []).length;
+  };
+  while (i < source.length) {
+    const startLine = line, ch = source[i];
+    if (/\s/.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && /\s/.test(source[j])) j++;
+      push("whitespace", source.slice(i, j), startLine); i = j; continue;
+    }
+    if (source.startsWith("--", i)) {
+      const longStart = readLongBracket(source, i + 2);
+      if (longStart !== null) { push("comment", source.slice(i, longStart), startLine); i = longStart; continue; }
+      let j = i + 2;
+      while (j < source.length && source[j] !== "\n") j++;
+      push("comment", source.slice(i, j), startLine); i = j; continue;
+    }
+    if (ch === "'" || ch === '"') {
+      const quote = ch; let j = i + 1;
+      while (j < source.length) {
+        if (source[j] === "\\") { j += 2; continue; }
+        if (source[j] === quote) { j++; break; }
+        j++;
+      }
+      push("string", source.slice(i, j), startLine); i = j; continue;
+    }
+    if (ch === "`") {
+      let j = i + 1;
+      while (j < source.length) {
+        if (source[j] === "\\") { j += 2; continue; }
+        if (source[j] === "`") { j++; break; }
+        j++;
+      }
+      push("string", source.slice(i, j), startLine); i = j; continue;
+    }
+    const longEnd = readLongBracket(source, i);
+    if (longEnd !== null) { push("string", source.slice(i, longEnd), startLine); i = longEnd; continue; }
+    if (isIdentStart(ch)) {
+      let j = i + 1;
+      while (j < source.length && isIdent(source[j])) j++;
+      const text = source.slice(i, j);
+      push(KEYWORDS.has(text) ? "keyword" : "identifier", text, startLine); i = j; continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < source.length && /[A-Za-z0-9_.]/.test(source[j])) j++;
+      push("number", source.slice(i, j), startLine); i = j; continue;
+    }
+    const multi = ["...","..=","//=","<<=",">>=","==","~=","<=",">=","::","+=","-=","*=","/=","%=","^=","//","<<",">>","..","->"].find(op => source.startsWith(op, i));
+    if (multi) { push("symbol", multi, startLine); i += multi.length; continue; }
+    push("symbol", ch, startLine); i++;
+  }
+  return tokens;
+}
+
+// ── compression.js ───────────────────────────────────────────────────────────
+const BASE85_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+function lzCompress(input) {
+  const out = [], literals = [], chains = new Map();
+  const maxDistance = 0xffff, maxLength = 130, maxCandidates = 32;
+  const keyAt = pos => pos + 2 >= input.length ? null : ((input[pos] << 16) | (input[pos+1] << 8) | input[pos+2]) >>> 0;
+  const addPosition = pos => {
+    const key = keyAt(pos); if (key === null) return;
+    let list = chains.get(key);
+    if (!list) { list = []; chains.set(key, list); }
+    list.push(pos);
+    if (list.length > 64) list.splice(0, list.length - 64);
+  };
+  const flushLiterals = () => {
+    let offset = 0;
+    while (offset < literals.length) {
+      const length = Math.min(128, literals.length - offset);
+      out.push(length - 1);
+      for (let i = 0; i < length; i++) out.push(literals[offset + i]);
+      offset += length;
+    }
+    literals.length = 0;
+  };
+  let pos = 0;
+  while (pos < input.length) {
+    let bestLength = 0, bestDistance = 0;
+    const key = keyAt(pos);
+    const candidates = key === null ? undefined : chains.get(key);
+    if (candidates) {
+      let tested = 0;
+      for (let c = candidates.length - 1; c >= 0 && tested < maxCandidates; c--, tested++) {
+        const candidate = candidates[c], distance = pos - candidate;
+        if (distance <= 0 || distance > maxDistance) continue;
+        let length = 0;
+        const limit = Math.min(maxLength, input.length - pos);
+        while (length < limit && input[candidate + length] === input[pos + length]) length++;
+        if (length > bestLength) { bestLength = length; bestDistance = distance; if (bestLength === maxLength) break; }
+      }
+    }
+    if (bestLength >= 4) {
+      flushLiterals();
+      out.push(0x80 | (bestLength - 3));
+      out.push((bestDistance >>> 8) & 0xff, bestDistance & 0xff);
+      for (let p = pos; p < pos + bestLength; p++) addPosition(p);
+      pos += bestLength; continue;
+    }
+    literals.push(input[pos]); addPosition(pos); pos++;
+    if (literals.length === 128) flushLiterals();
+  }
+  flushLiterals();
+  return out;
+}
+function base85Encode(input, alphabet) {
+  if (alphabet.length !== 85) throw new Error("Base85 alphabet must contain 85 characters.");
+  let out = "";
+  for (let offset = 0; offset < input.length; offset += 4) {
+    const b0=input[offset]??0, b1=input[offset+1]??0, b2=input[offset+2]??0, b3=input[offset+3]??0;
+    let value = b0*16777216 + b1*65536 + b2*256 + b3;
+    const chars = new Array(5);
+    for (let i = 4; i >= 0; i--) { chars[i] = alphabet[value % 85]; value = Math.floor(value / 85); }
+    out += chars.join("");
+  }
+  return out;
+}
+
+// ── tamperArt.js ─────────────────────────────────────────────────────────────
+const TAMPER_ART = String.raw`
+                                                                                             
+                             ###**##***********##*##*                                        
+                       ###########################################                           
+                     ####*          *##***##***#***###****###############                    
+                   ####         #####                  ######*#*#   #######*                 
+                  ####       #*## **#####*     *####**####*****######### ######              
+                 ####      ### *###**###**#**####                          #####             
+                ###     *## *##**##**#####*  *##         **######  ####       ###            
+               ###*    *#  ####*#####*****###*#*          *#        ##*       ###           
+               ###       ##**###       **     #*##*       *#  ######**####**   ##*           
+             ####          ###       *####   #    ##       ##*## #*   #*  #### ###           
+            ####          +####*   ########*    *#*#*     ###     **         ***###*         
+          ##########**  ##### *    #########   #   ##    *#*      *#######     **#####       
+         #####    *****   *#*       #######  ***####* *#####      ########   +*### *###      
+       ###*##  ###################*           #  ###    **##       ######*  ##*#****###      
+      *##**# #####  **#*#####*###   #*#* *# #*###*       *######* **   ##   *#####***##*     
+      ##*#* ####    *##    *     *#######*####*          *##**######*  ####***###** ###*     
+     *## #* ###    #######               ## #***#         ##### *#**###**#*##    *# **#*     
+     #### * ##* #####**#####*      #******#######           *###*         ###   ###*###*     
+      ##* # ###*######   *#######          ### ######        #####*       #### ## #####      
+      #####* ###    ###      #########     ##**######*     ####*#  ###   *#### #*##*###      
+       ########*    ######*  ### ##########*##         #######        ########+*  ####       
+        #### *##     ###########*      ###########      ####       ######*#####   ###        
+         ####*       ##############*     ###*##########################*#######  *##         
+           ####      ################## *##        #####**###**###*##  *##*####  *##         
+`;
+
+// ── passes/stripComments.js ───────────────────────────────────────────────────
+class StripCommentsPass {
+  constructor() { this.name = "strip-comments"; }
+  run(source) {
+    return tokenize(source).map(token => {
+      if (token.kind !== "comment") return token.text;
+      return "\n".repeat((token.text.match(/\n/g) ?? []).length);
+    }).join("");
+  }
+}
+
+// ── passes/renameLocals.js ───────────────────────────────────────────────────
+function significant(tokens) {
+  const result = [];
+  for (let i = 0; i < tokens.length; i++)
+    if (tokens[i].kind !== "whitespace" && tokens[i].kind !== "comment") result.push(i);
+  return result;
+}
+function previousSignificant(tokens, index) {
+  for (let i = index - 1; i >= 0; i--) {
+    const token = tokens[i];
+    if (token.kind !== "whitespace" && token.kind !== "comment") return token;
+  }
+  return undefined;
+}
+function isPropertyIdentifier(tokens, index) {
+  const prev = previousSignificant(tokens, index);
+  return prev?.text === "." || prev?.text === ":";
+}
+function resolveBinding(scope, name, line) {
+  let current = scope;
+  while (current) {
+    const binding = current.bindings.get(name);
+    if (binding && line >= binding.activationLine) return binding;
+    current = current.parent;
+  }
+  return undefined;
+}
+function declarationActivationLine(tokens, tokenIndex) {
+  const line = tokens[tokenIndex].line;
+  for (let i = tokenIndex + 1; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.line > line) return token.line;
+    if (token.text === ";") return line;
+  }
+  return line;
+}
+class RenameLocalsPass {
+  constructor() { this.name = "rename-locals"; }
+  run(source, context) {
+    const tokens = tokenize(source);
+    const sig = significant(tokens);
+    const names = new NameFactory(context);
+    const root = { parent: null, bindings: new Map() };
+    let scope = root;
+    const tokenScopes = new Map();
+    const declarationTokens = new Set();
+    let pendingForVariables = [];
+    const pushScope = () => { scope = { parent: scope, bindings: new Map() }; };
+    const popScope  = () => { if (scope.parent) scope = scope.parent; };
+    const declare = (tokenIndex, activationLine) => {
+      const token = tokens[tokenIndex];
+      if (token.kind !== "identifier") return;
+      if (resolveBinding(scope, token.text, token.line)) {
+        scope.bindings.set(token.text, { original: token.text, replacement: token.text, activationLine: activationLine ?? token.line });
+        declarationTokens.add(tokenIndex); return;
+      }
+      const binding = { original: token.text, replacement: names.next(), activationLine: activationLine ?? token.line };
+      scope.bindings.set(token.text, binding);
+      declarationTokens.add(tokenIndex);
+      token.text = binding.replacement;
+    };
+    for (let s = 0; s < sig.length; s++) {
+      const tokenIndex = sig[s], token = tokens[tokenIndex];
+      tokenScopes.set(tokenIndex, scope);
+      if (token.kind !== "keyword") continue;
+      if (token.text === "local") {
+        const nextIndex = sig[s + 1]; if (nextIndex === undefined) continue;
+        const next = tokens[nextIndex];
+        if (next.text === "function") { const nameIndex = sig[s + 2]; if (nameIndex !== undefined) declare(nameIndex, tokens[nameIndex].line); continue; }
+        let cursor = s + 1;
+        while (cursor < sig.length) {
+          const candidateIndex = sig[cursor], candidate = tokens[candidateIndex];
+          if (candidate.kind === "identifier") {
+            declare(candidateIndex, declarationActivationLine(tokens, candidateIndex)); cursor++;
+            const commaIndex = sig[cursor];
+            if (commaIndex !== undefined && tokens[commaIndex].text === ",") { cursor++; continue; }
+          }
+          break;
+        }
+        continue;
+      }
+      if (token.text === "function") {
+        pushScope(); let cursor = s + 1;
+        while (cursor < sig.length && tokens[sig[cursor]].text !== "(") cursor++;
+        if (cursor < sig.length) {
+          cursor++;
+          while (cursor < sig.length) {
+            const paramIndex = sig[cursor], param = tokens[paramIndex];
+            if (param.text === ")") break;
+            if (param.kind === "identifier") declare(paramIndex, param.line);
+            cursor++;
+          }
+        }
+        continue;
+      }
+      if (token.text === "for") {
+        pendingForVariables = []; let cursor = s + 1;
+        while (cursor < sig.length) {
+          const candidateIndex = sig[cursor], candidate = tokens[candidateIndex];
+          if (candidate.kind === "identifier") {
+            pendingForVariables.push(candidateIndex); cursor++;
+            const sepIndex = sig[cursor];
+            if (sepIndex !== undefined && tokens[sepIndex].text === ",") { cursor++; continue; }
+          }
+          break;
+        }
+        continue;
+      }
+      if (token.text === "then" || token.text === "repeat") { pushScope(); continue; }
+      if (token.text === "do") {
+        pushScope();
+        if (pendingForVariables.length) { for (const vi of pendingForVariables) declare(vi, token.line); pendingForVariables = []; }
+        continue;
+      }
+      if (token.text === "else") { popScope(); pushScope(); continue; }
+      if (token.text === "elseif") { popScope(); continue; }
+      if (token.text === "end" || token.text === "until") { popScope(); continue; }
+    }
+    for (const tokenIndex of sig) {
+      const token = tokens[tokenIndex];
+      const mappedScope = tokenScopes.get(tokenIndex) ?? root;
+      if (token.kind === "identifier" && !declarationTokens.has(tokenIndex) && !isPropertyIdentifier(tokens, tokenIndex)) {
+        const binding = resolveBinding(mappedScope, token.text, token.line);
+        if (binding && binding.replacement !== binding.original) token.text = binding.replacement;
+      }
+    }
+    return tokens.map(token => token.text).join("");
+  }
+}
+
+// ── passes/encodeStrings.js ───────────────────────────────────────────────────
+function isTypeLiteralStr(tokens, index) {
+  const line = tokens[index].line;
+  for (let i = index - 1; i >= 0; i--) {
+    const token = tokens[i];
+    if (token.line !== line) break;
+    if (token.kind === "keyword" && (token.text === "type" || token.text === "export")) return true;
+  }
+  return false;
+}
+function decodeSimpleQuoted(text) {
+  if (text.length < 2) return null;
+  const quote = text[0];
+  if ((quote !== '"' && quote !== "'") || text[text.length-1] !== quote) return null;
+  const body = text.slice(1, -1);
+  if (body.includes("\\")) return null;
+  return body;
+}
+function utf8Bytes(value) { return Array.from(new TextEncoder().encode(value)); }
+class EncodeStringsPass {
+  constructor() { this.name = "encode-strings"; }
+  run(source, context) {
+    const tokens = tokenize(source);
+    const nonce = `${context.options.seed.toString(36)}_${context.random.int(0x1000, 0xffff).toString(36)}`;
+    const decoder = `__oxy_s_${nonce}`;
+    let changed = false;
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (token.kind !== "string") continue;
+      if (isTypeLiteralStr(tokens, i)) continue;
+      const value = decodeSimpleQuoted(token.text);
+      if (value === null || value.length === 0) continue;
+      const bytes = utf8Bytes(value);
+      if (bytes.length > 1024) continue;
+      const key = context.random.int(7, 223);
+      const encoded = bytes.map(byte => (byte + key) % 256);
+      token.text = `${decoder}({${encoded.join(",")}},${key})`;
+      changed = true;
+    }
+    if (!changed) return source;
+    const t=`__oxy_t_${nonce}`,k=`__oxy_k_${nonce}`,out=`__oxy_o_${nonce}`,ii=`__oxy_i_${nonce}`;
+    const helper = `local ${decoder}=function(${t},${k})local ${out}={} for ${ii}=1,#${t} do ${out}[${ii}]=string.char((${t}[${ii}]-${k})%256) end return table.concat(${out}) end\n`;
+    return helper + tokens.map(token => token.text).join("");
+  }
+}
+
+// ── passes/encodeNumbers.js ───────────────────────────────────────────────────
+class EncodeNumbersPass {
+  constructor() { this.name = "encode-numbers"; }
+  run(source, context) {
+    const tokens = tokenize(source);
+    for (const token of tokens) {
+      if (token.kind !== "number") continue;
+      if (!/^\d+$/.test(token.text)) continue;
+      const value = Number(token.text);
+      if (!Number.isSafeInteger(value)) continue;
+      if (Math.abs(value) > 0x3fffffff) continue;
+      const delta = context.random.int(17, 8191);
+      const mode  = context.random.int(0, 2);
+      if (mode === 0)      token.text = `(${value+delta}-${delta})`;
+      else if (mode === 1) token.text = `(${value-delta}+${delta})`;
+      else { const left = context.random.int(2, 31); token.text = `((${value+left})-${left})`; }
+    }
+    return tokens.map(token => token.text).join("");
+  }
+}
+
+// ── passes/functionBank.js ────────────────────────────────────────────────────
+function encodeBytes(bytes, seed) {
+  let state = seed >>> 0; const output = [];
+  for (const byte of bytes) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    output.push((byte + ((state >>> 16) & 0xff)) & 0xff);
+  }
+  return output;
+}
+function checksum(values) {
+  let value = 0; const mod = 2147483647;
+  for (let i = 0; i < values.length; i++) value = (value * 131 + values[i] + (i + 1)) % mod;
+  return value;
+}
+function luaByteString(values) { return `"${values.map(v => `\\${v.toString().padStart(3,"0")}`).join("")}"`; }
+function numberExpr(value, context) {
+  const delta = context.random.int(7, 8191), mode = context.random.int(0, 4);
+  if (mode===0) return `(${value+delta}-${delta})`;
+  if (mode===1) return `(${value-delta}+${delta})`;
+  if (mode===2) return `(${value*3}-${value*2})`;
+  if (mode===3) { const pad=context.random.int(1,4095); return `(${value+pad*2}-${pad}-${pad})`; }
+  const pad=context.random.int(1,2047); return `(${value-pad*2}+${pad}+${pad})`;
+}
+function uniqueOpcode(context, used) { while(true){const v=context.random.int(17,250); if(!used.has(v)){used.add(v);return v;}} }
+function uniqueSlot(context, used) { while(true){const v=context.random.int(0x400,0x1fffff); if(!used.has(v)){used.add(v);return v;}} }
+function internalName(context, used) { while(true){const v=`__o${context.random.int(0x1000,0xfffff).toString(36)}`; if(!used.has(v)){used.add(v);return v;}} }
+function guardStep(value,mul,add){return(Math.imul(value,mul)+add)>>>0;}
+function noiseStep(value,mul,add,xorValue){return((Math.imul(value,mul)+add)>>>0^xorValue)>>>0;}
+function shuffleArr(values, context) {
+  for (let i=values.length-1;i>0;i--){const j=context.random.int(0,i);[values[i],values[j]]=[values[j],values[i]];}
+  return values;
+}
+class FunctionBankPass {
+  constructor(enableTimingCheck=true,intensity=1){this.enableTimingCheck=enableTimingCheck;this.intensity=intensity;this.name="function-bank-layered-vm-v5-compressed";}
+  run(source,context){
+    const usedNames=new Set(),usedOpcodes=new Set(),usedSlots=new Set();
+    const slotEntry=uniqueSlot(context,usedSlots),slotHash=uniqueSlot(context,usedSlots),slotVerifyProgram=uniqueSlot(context,usedSlots),slotVerifyBank=uniqueSlot(context,usedSlots),slotShadowStage=uniqueSlot(context,usedSlots),slotShadowRunner=uniqueSlot(context,usedSlots),slotTiming=uniqueSlot(context,usedSlots),slotCollect=uniqueSlot(context,usedSlots),slotVerifyPayload=uniqueSlot(context,usedSlots),slotDecode=uniqueSlot(context,usedSlots),slotCompile=uniqueSlot(context,usedSlots),slotCall=uniqueSlot(context,usedSlots),slotFail=uniqueSlot(context,usedSlots),slotBase85=uniqueSlot(context,usedSlots),slotDecompress=uniqueSlot(context,usedSlots);
+    const opVerifyProgram=uniqueOpcode(context,usedOpcodes),opShadowStage=uniqueOpcode(context,usedOpcodes),opVerifyBank=uniqueOpcode(context,usedOpcodes),opTiming=uniqueOpcode(context,usedOpcodes),opCollect=uniqueOpcode(context,usedOpcodes),opVerifyPayload=uniqueOpcode(context,usedOpcodes),opDecode=uniqueOpcode(context,usedOpcodes),opCompile=uniqueOpcode(context,usedOpcodes),opCall=uniqueOpcode(context,usedOpcodes),opFail=uniqueOpcode(context,usedOpcodes);
+    const fakeOpcodeCount=context.random.int(18+this.intensity*5,24+this.intensity*7),fakeOpcodes=[],fakeSlots=[],fakeTransforms=[];
+    for(let n=0;n<fakeOpcodeCount;n++){fakeOpcodes.push(uniqueOpcode(context,usedOpcodes));fakeSlots.push(uniqueSlot(context,usedSlots));fakeTransforms.push({mul:context.random.int(19,249)|1,add:context.random.int(0x1000,0x7fffff)>>>0,xorValue:context.random.int(0x1000,0x7fffffff)>>>0});}
+    const shadowOps={load:uniqueOpcode(context,usedOpcodes),xor:uniqueOpcode(context,usedOpcodes),addk:uniqueOpcode(context,usedOpcodes),mulk:uniqueOpcode(context,usedOpcodes),rol:uniqueOpcode(context,usedOpcodes),mix:uniqueOpcode(context,usedOpcodes),finish:uniqueOpcode(context,usedOpcodes)};
+    const shadowSlots={load:uniqueSlot(context,usedSlots),xor:uniqueSlot(context,usedSlots),addk:uniqueSlot(context,usedSlots),mulk:uniqueSlot(context,usedSlots),rol:uniqueSlot(context,usedSlots),mix:uniqueSlot(context,usedSlots),finish:uniqueSlot(context,usedSlots)};
+    const opcodeMask=context.random.int(1,255),handlerOpcodeMask=context.random.int(1,255),handlerSlotMask=context.random.int(0x400,0x1fffff),shadowOpcodeMask=context.random.int(1,255),shadowHandlerOpcodeMask=context.random.int(1,255),shadowHandlerSlotMask=context.random.int(0x400,0x1fffff);
+    const alphabet=shuffleArr(BASE85_CHARS.split(""),context).join("");
+    const rawBytes=utf8Bytes(source),compressedBytes=lzCompress(rawBytes),codec=compressedBytes.length+4<rawBytes.length?1:0,packedBytes=codec===1?compressedBytes:rawBytes;
+    const seed=context.random.int(1,0x7fffffff)>>>0,encoded=encodeBytes(packedBytes,seed),transport=base85Encode(encoded,alphabet);
+    const payloadChecksum=checksum(utf8Bytes(transport));
+    const tamperRaw=utf8Bytes(TAMPER_ART),tamperCompressed=lzCompress(tamperRaw),tamperCodec=tamperCompressed.length+4<tamperRaw.length?1:0,tamperPacked=tamperCodec===1?tamperCompressed:tamperRaw;
+    const tamperSeed=context.random.int(1,0x7fffffff)>>>0,tamperEncoded=encodeBytes(tamperPacked,tamperSeed),tamperTransport=base85Encode(tamperEncoded,alphabet);
+    const guard0=context.random.int(0x10000,0x7fffffff)>>>0,guardMul1=context.random.int(17,251)|1,guardAdd1=context.random.int(0x1000,0x7fffff)>>>0,guard1=guardStep(guard0,guardMul1,guardAdd1);
+    const shadowConstants=Array.from({length:context.random.int(18+this.intensity*4,28+this.intensity*6)},()=>context.random.int(1,0xffff)>>>0);
+    const rp=shuffleArr([1,2,3,4,5,6],context),ci=()=>context.random.int(1,shadowConstants.length);
+    const shadowPlain=[[shadowOps.load,rp[0],ci(),ci()],[shadowOps.load,rp[1],ci(),ci()],[shadowOps.load,rp[2],ci(),ci()],[shadowOps.xor,rp[3],rp[0],rp[1]],[shadowOps.addk,rp[4],rp[3],ci()],[shadowOps.rol,rp[5],rp[4],ci()]];
+    const shadowExtra=context.random.int(18+this.intensity*8,28+this.intensity*12);
+    for(let n=0;n<shadowExtra;n++){const a=context.random.int(1,6),b=context.random.int(1,6),c=context.random.int(1,6),mode=context.random.int(0,4);if(mode===0)shadowPlain.push([shadowOps.xor,a,b,c]);else if(mode===1)shadowPlain.push([shadowOps.addk,a,b,ci()]);else if(mode===2)shadowPlain.push([shadowOps.mulk,a,b,ci()]);else if(mode===3)shadowPlain.push([shadowOps.rol,a,b,ci()]);else shadowPlain.push([shadowOps.mix,a,b,c]);}
+    shadowPlain.push([shadowOps.finish,rp[3],rp[4],rp[5]]);
+    const shadowRegs=Array(7).fill(0);let shadowToken=0;
+    for(const ins of shadowPlain){const[op,a,b,c]=ins;if(op===shadowOps.load){shadowRegs[a]=shadowConstants[(b-1)%shadowConstants.length]>>>0;}else if(op===shadowOps.xor){shadowRegs[a]=((shadowRegs[b]??0)^(shadowRegs[c]??0))>>>0;}else if(op===shadowOps.addk){shadowRegs[a]=(((shadowRegs[b]??0)+shadowConstants[(c-1)%shadowConstants.length])>>>0);}else if(op===shadowOps.mulk){const x=shadowRegs[b]??0,k=shadowConstants[(c-1)%shadowConstants.length],k2=shadowConstants[c%shadowConstants.length];shadowRegs[a]=(Math.imul(x,(k|1))+k2)>>>0;}else if(op===shadowOps.rol){const value=shadowRegs[b]??0,count=shadowConstants[(c-1)%shadowConstants.length]%31;shadowRegs[a]=((value<<count)|(value>>>(32-count)))>>>0;}else if(op===shadowOps.mix){const left=shadowRegs[b]??0,right=shadowRegs[c]??0,k=shadowConstants[(a+b+c)%shadowConstants.length];shadowRegs[a]=(((left+right)>>>0)^k)>>>0;}else if(op===shadowOps.finish){shadowToken=((shadowRegs[a]??0)^(shadowRegs[b]??0)^(shadowRegs[c]??0)^shadowConstants[0])>>>0;}}
+    const guardMul2=context.random.int(17,251)|1,guardShadowAdd=(shadowToken^context.random.int(0x1000,0x7fffff))>>>0,guard2=guardStep(guard1,guardMul2,guardShadowAdd);
+    const guardMul3=context.random.int(17,251)|1,guardGood3=context.random.int(0x1000,0x7fffff)>>>0,guardBad3=(guardGood3^0x5a5a5a)>>>0,guard3=guardStep(guard2,guardMul3,guardGood3);
+    const guardMul4=context.random.int(17,251)|1,guardAdd4=context.random.int(0x1000,0x7fffff)>>>0,guard4=guardStep(guard3,guardMul4,guardAdd4);
+    const stages=[opVerifyProgram,opShadowStage,opVerifyBank,opTiming,opCollect,opVerifyPayload,opDecode,opCompile,opCall];
+    const noiseBuckets=Array.from({length:stages.length-1},()=>[]);
+    fakeOpcodes.forEach((_,index)=>{noiseBuckets[context.random.int(0,noiseBuckets.length-1)].push(index);});
+    const sequence=[];
+    for(let s=0;s<stages.length;s++){sequence.push({kind:"stage",op:stages[s]});if(s<noiseBuckets.length){for(const idx of shuffleArr([...noiseBuckets[s]],context)){sequence.push({kind:"noise",op:fakeOpcodes[idx],index:idx});}}}
+    sequence.push({kind:"stage",op:opFail});
+    const noise0=context.random.int(0x10000,0x7fffffff)>>>0;let noiseState=noise0,noiseAtVerifyPayload=noise0,noiseAtCompile=noise0;
+    for(const item of sequence){if(item.kind==="noise"){const t=fakeTransforms[item.index];noiseState=noiseStep(noiseState,t.mul,t.add,t.xorValue);}else if(item.op===opVerifyPayload){noiseAtVerifyPayload=noiseState;}else if(item.op===opCompile){noiseAtCompile=noiseState;}}
+    const programPlain=sequence.map(item=>item.op),program=programPlain.map(op=>(op^opcodeMask)&0xff);
+    const programChecksum=checksum(program),failIndex=programPlain.indexOf(opFail)+1;
+    const bank=internalName(context,usedNames),ctx=internalName(context,usedNames),handlers=internalName(context,usedNames),opcode=internalName(context,usedNames),rawOpcode=internalName(context,usedNames),handler=internalName(context,usedNames),values=internalName(context,usedNames),result=internalName(context,usedNames),index=internalName(context,usedNames),out=internalName(context,usedNames),chunk=internalName(context,usedNames),chunkSlot=internalName(context,usedNames),state=internalName(context,usedNames),stream=internalName(context,usedNames),byte=internalName(context,usedNames),loader=internalName(context,usedNames),fn=internalName(context,usedNames),err=internalName(context,usedNames),ok=internalName(context,usedNames),s1=internalName(context,usedNames),s2=internalName(context,usedNames),bad=internalName(context,usedNames),art=internalName(context,usedNames),artFn=internalName(context,usedNames),artErr=internalName(context,usedNames),i=internalName(context,usedNames),j=internalName(context,usedNames),k=internalName(context,usedNames),mapOps=internalName(context,usedNames),mapSlots=internalName(context,usedNames),fakeMap=internalName(context,usedNames),fakeOpsVar=internalName(context,usedNames),fakeSlotsEncoded=internalName(context,usedNames),ins=internalName(context,usedNames),reg=internalName(context,usedNames),consts=internalName(context,usedNames),token=internalName(context,usedNames);
+    const fieldIds=Array.from({length:38},()=>uniqueSlot(context,usedSlots));
+    let fi=0;
+    const F={pc:fieldIds[fi++],fail:fieldIds[fi++],program:fieldIds[fi++],programHash:fieldIds[fi++],chunkSlots:fieldIds[fi++],chunkChecks:fieldIds[fi++],payloadHash:fieldIds[fi++],seed:fieldIds[fi++],opcodeMask:fieldIds[fi++],guard:fieldIds[fi++],critical:fieldIds[fi++],artBytes:fieldIds[fi++],artSeed:fieldIds[fi++],handlers:fieldIds[fi++],bytes:fieldIds[fi++],source:fieldIds[fi++],compiled:fieldIds[fi++],noise:fieldIds[fi++],slotMask:fieldIds[fi++],handlerOpMask:fieldIds[fi++],shadowProgram:fieldIds[fi++],shadowConsts:fieldIds[fi++],shadowPc:fieldIds[fi++],shadowRegs:fieldIds[fi++],shadowToken:fieldIds[fi++],shadowOpMask:fieldIds[fi++],shadowHandlerOpMask:fieldIds[fi++],shadowSlotMask:fieldIds[fi++],shadowMapOps:fieldIds[fi++],shadowMapSlots:fieldIds[fi++],shadowExpected:fieldIds[fi++],alphabet:fieldIds[fi++],encodedLen:fieldIds[fi++],rawLen:fieldIds[fi++],codec:fieldIds[fi++],artEncodedLen:fieldIds[fi++],artRawLen:fieldIds[fi++],artCodec:fieldIds[fi++]};
+    const cf=field=>`${ctx}[${numberExpr(field,context)}]`;
+    const chunkCount=Math.max(5,Math.min(24,Math.ceil(transport.length/640))),chunkSize=Math.max(1,Math.ceil(transport.length/chunkCount));
+    const chunkSlots2=[],chunkChecks2=[],entries=[],entrySlots=[];
+    for(let offset=0;offset<transport.length;offset+=chunkSize){const slot=uniqueSlot(context,usedSlots),text=transport.slice(offset,offset+chunkSize);chunkSlots2.push(slot);chunkChecks2.push(checksum(utf8Bytes(text)));entries.push(`[${numberExpr(slot,context)}]=function()return"${text}"end`);entrySlots.push(slot);}
+    const hashBody=`[${numberExpr(slotHash,context)}]=function(${values})local ${result}=0 local __s=type(${values})=="string" for ${index}=1,#${values} do local __v=__s and string.byte(${values},${index}) or ${values}[${index}] ${result}=(${result}*131+__v+${index})%2147483647 end return ${result} end`;
+    const base85Body=`[${numberExpr(slotBase85,context)}]=function(${bank},${ctx},__s,__n)local __r={} local __a=${cf(F.alphabet)} for __i=1,#__a do __r[string.byte(__a,__i)]=__i-1 end local __o={} local __z=0 for __p=1,#__s,5 do local __v=0 for __j=0,4 do local __d=__r[string.byte(__s,__p+__j)] if __d==nil then return nil end __v=__v*85+__d end local __b1=math.floor(__v/16777216)%256 local __b2=math.floor(__v/65536)%256 local __b3=math.floor(__v/256)%256 local __b4=__v%256 local __q={__b1,__b2,__b3,__b4} for __j=1,4 do if __z>=__n then break end __z=__z+1 __o[__z]=__q[__j] end end return __o end`;
+    const decompressBody=`[${numberExpr(slotDecompress,context)}]=function(${bank},${ctx},__d,__c)if __c==0 then return __d end local __o={} local __p=1 while __p<=#__d do local __t=__d[__p] __p=__p+1 if __t<128 then local __n=__t+1 for __j=1,__n do if __p>#__d then return nil end __o[#__o+1]=__d[__p] __p=__p+1 end else local __n=(__t-128)+3 if __p+1>#__d then return nil end local __dist=__d[__p]*256+__d[__p+1] __p=__p+2 if __dist<1 or __dist>#__o then return nil end for __j=1,__n do __o[#__o+1]=__o[#__o-__dist+1] end end end return __o end`;
+    const verifyProgramBody=`[${numberExpr(slotVerifyProgram,context)}]=function(${bank},${ctx})if ${bank}[${numberExpr(slotHash,context)}](${cf(F.program)})~=${cf(F.programHash)} then ${cf(F.pc)}=${cf(F.fail)} return end ${cf(F.guard)}=(${cf(F.guard)}*${guardMul1}+${guardAdd1})%4294967296 ${cf(F.pc)}=${cf(F.pc)}+1 end`;
+    const verifyBankBody=`[${numberExpr(slotVerifyBank,context)}]=function(${bank},${ctx})local ${bad}=false for ${i}=1,#${cf(F.critical)} do local ${chunkSlot}=bit32.bxor(${cf(F.critical)}[${i}],${cf(F.slotMask)}) if type(${bank}[${chunkSlot}])~="function" then ${bad}=true break end end if ${bad} then ${cf(F.pc)}=${cf(F.fail)} else ${cf(F.pc)}=${cf(F.pc)}+1 end end`;
+    const waitDelta=context.random.int(31,997);
+    const timingBody=this.enableTimingCheck?`[${numberExpr(slotTiming,context)}]=function(${bank},${ctx})local ${ok}=pcall(function()local __e=(getfenv and getfenv()) or _G local __o=__e[string.char(111,115)] local __t=__e[string.char(116,97,115,107)] local __d=string.char(100,97,116,101) local __w=string.char(119,97,105,116) local __f=string.char(37,83) local ${s1}=tonumber(__o[__d](__f));__t[__w]((1100+${waitDelta}-${waitDelta})/1000);local ${s2}=tonumber(__o[__d](__f));if not ${s1} or not ${s2} or ${s1}==${s2} then error("",0) end end);${cf(F.guard)}=(${cf(F.guard)}*${guardMul3}+(${ok} and ${guardGood3} or ${guardBad3}))%4294967296;${cf(F.pc)}=${cf(F.pc)}+1 end`:`[${numberExpr(slotTiming,context)}]=function(${bank},${ctx})local ${ok}=true ${cf(F.guard)}=(${cf(F.guard)}*${guardMul3}+${guardGood3})%4294967296;${cf(F.pc)}=${cf(F.pc)}+1 end`;
+    const shadowHandlerBodies=[`[${numberExpr(shadowSlots.load,context)}]=function(${bank},${ctx},${ins})${cf(F.shadowRegs)}[${ins}[2]]=${cf(F.shadowConsts)}[((${ins}[3]-1)%#${cf(F.shadowConsts)})+1] ${cf(F.shadowPc)}=${cf(F.shadowPc)}+1 end`,`[${numberExpr(shadowSlots.xor,context)}]=function(${bank},${ctx},${ins})${cf(F.shadowRegs)}[${ins}[2]]=bit32.bxor(${cf(F.shadowRegs)}[${ins}[3]] or 0,${cf(F.shadowRegs)}[${ins}[4]] or 0) ${cf(F.shadowPc)}=${cf(F.shadowPc)}+1 end`,`[${numberExpr(shadowSlots.addk,context)}]=function(${bank},${ctx},${ins})${cf(F.shadowRegs)}[${ins}[2]]=((${cf(F.shadowRegs)}[${ins}[3]] or 0)+${cf(F.shadowConsts)}[((${ins}[4]-1)%#${cf(F.shadowConsts)})+1])%4294967296 ${cf(F.shadowPc)}=${cf(F.shadowPc)}+1 end`,`[${numberExpr(shadowSlots.mulk,context)}]=function(${bank},${ctx},${ins})local ${k}=(((${ins}[4]-1)%#${cf(F.shadowConsts)})+1) local ${j}=(${k}%#${cf(F.shadowConsts)})+1 ${cf(F.shadowRegs)}[${ins}[2]]=(((${cf(F.shadowRegs)}[${ins}[3]] or 0)*bit32.bor(${cf(F.shadowConsts)}[${k}],1))+${cf(F.shadowConsts)}[${j}])%4294967296 ${cf(F.shadowPc)}=${cf(F.shadowPc)}+1 end`,`[${numberExpr(shadowSlots.rol,context)}]=function(${bank},${ctx},${ins})local ${k}=${cf(F.shadowConsts)}[((${ins}[4]-1)%#${cf(F.shadowConsts)})+1]%31 ${cf(F.shadowRegs)}[${ins}[2]]=bit32.lrotate(${cf(F.shadowRegs)}[${ins}[3]] or 0,${k}) ${cf(F.shadowPc)}=${cf(F.shadowPc)}+1 end`,`[${numberExpr(shadowSlots.mix,context)}]=function(${bank},${ctx},${ins})local ${k}=(((${ins}[2]+${ins}[3]+${ins}[4])%#${cf(F.shadowConsts)})+1) ${cf(F.shadowRegs)}[${ins}[2]]=bit32.bxor(((${cf(F.shadowRegs)}[${ins}[3]] or 0)+(${cf(F.shadowRegs)}[${ins}[4]] or 0))%4294967296,${cf(F.shadowConsts)}[${k}]) ${cf(F.shadowPc)}=${cf(F.shadowPc)}+1 end`,`[${numberExpr(shadowSlots.finish,context)}]=function(${bank},${ctx},${ins})${cf(F.shadowToken)}=bit32.bxor(${cf(F.shadowRegs)}[${ins}[2]] or 0,${cf(F.shadowRegs)}[${ins}[3]] or 0,${cf(F.shadowRegs)}[${ins}[4]] or 0,${cf(F.shadowConsts)}[1]) ${cf(F.shadowPc)}=0 end`];
+    const shadowPairs=shuffleArr([[shadowOps.load,shadowSlots.load],[shadowOps.xor,shadowSlots.xor],[shadowOps.addk,shadowSlots.addk],[shadowOps.mulk,shadowSlots.mulk],[shadowOps.rol,shadowSlots.rol],[shadowOps.mix,shadowSlots.mix],[shadowOps.finish,shadowSlots.finish]],context);
+    const shadowMapOpsLiteral=`{${shadowPairs.map(([op])=>numberExpr((op^shadowHandlerOpcodeMask)&0xff,context)).join(",")}}`,shadowMapSlotsLiteral=`{${shadowPairs.map(([,slot])=>numberExpr((slot^shadowHandlerSlotMask)>>>0,context)).join(",")}}`;
+    const shadowProgramLiteral=`{${shadowPlain.map(insn=>`{${numberExpr((insn[0]^shadowOpcodeMask)&0xff,context)},${numberExpr(insn[1],context)},${numberExpr(insn[2],context)},${numberExpr(insn[3],context)}}`).join(",")}}`,shadowConstantsLiteral=`{${shadowConstants.map(v=>numberExpr(v,context)).join(",")}}`;
+    const shadowRunnerBody=`[${numberExpr(slotShadowRunner,context)}]=function(${bank},${ctx})local ${fakeMap}={} for ${i}=1,#${cf(F.shadowMapOps)} do ${fakeMap}[bit32.bxor(${cf(F.shadowMapOps)}[${i}],${cf(F.shadowHandlerOpMask)})]=bit32.bxor(${cf(F.shadowMapSlots)}[${i}],${cf(F.shadowSlotMask)}) end ${cf(F.shadowRegs)}={} ${cf(F.shadowPc)}=1 ${cf(F.shadowToken)}=0 while ${cf(F.shadowPc)}>0 do local ${ins}=${cf(F.shadowProgram)}[${cf(F.shadowPc)}] if not ${ins} then return 0 end local ${opcode}=bit32.bxor(${ins}[1],${cf(F.shadowOpMask)}) local ${handler}=${fakeMap}[${opcode}] if not ${handler} then return 0 end ${bank}[${handler}](${bank},${ctx},${ins}) end return ${cf(F.shadowToken)} end`;
+    const shadowStageBody=`[${numberExpr(slotShadowStage,context)}]=function(${bank},${ctx})local ${token}=${bank}[${numberExpr(slotShadowRunner,context)}](${bank},${ctx}) if ${token}~=${cf(F.shadowExpected)} then ${cf(F.pc)}=${cf(F.fail)} return end ${cf(F.guard)}=(${cf(F.guard)}*${guardMul2}+bit32.bxor(${token},${numberExpr(guardShadowAdd^shadowToken,context)}))%4294967296 ${cf(F.pc)}=${cf(F.pc)}+1 end`;
+    const collectBody=`[${numberExpr(slotCollect,context)}]=function(${bank},${ctx})local ${out}={} for ${i}=1,#${cf(F.chunkSlots)} do local ${chunkSlot}=bit32.bxor(${cf(F.chunkSlots)}[${i}],${cf(F.slotMask)}) local ${chunk}=${bank}[${chunkSlot}]() local __h=0 for ${j}=1,#${chunk} do local __b=string.byte(${chunk},${j}) __h=(__h*131+__b+${j})%2147483647 end if __h~=${cf(F.chunkChecks)}[${i}] then ${cf(F.guard)}=(${cf(F.guard)}+${context.random.int(0x1000,0xfffff)})%4294967296 end ${out}[${i}]=${chunk} end ${cf(F.bytes)}=table.concat(${out});${cf(F.pc)}=${cf(F.pc)}+1 end`;
+    const verifyPayloadBody=`[${numberExpr(slotVerifyPayload,context)}]=function(${bank},${ctx})if ${bank}[${numberExpr(slotHash,context)}](${cf(F.bytes)})~=${cf(F.payloadHash)} or ${cf(F.guard)}~=${guard3} or ${cf(F.noise)}~=${noiseAtVerifyPayload} then ${cf(F.pc)}=${cf(F.fail)} return end ${cf(F.guard)}=(${cf(F.guard)}*${guardMul4}+${guardAdd4})%4294967296;${cf(F.pc)}=${cf(F.pc)}+1 end`;
+    const decodeBody=`[${numberExpr(slotDecode,context)}]=function(${bank},${ctx})local __enc=${bank}[${numberExpr(slotBase85,context)}](${bank},${ctx},${cf(F.bytes)},${cf(F.encodedLen)}) if not __enc then ${cf(F.pc)}=${cf(F.fail)} return end local ${state}=${cf(F.seed)} local ${out}={} for ${i}=1,#__enc do ${state}=(${state}*1664525+1013904223)%4294967296 local ${stream}=math.floor(${state}/65536)%256 ${out}[${i}]=(__enc[${i}]-${stream})%256 end local __raw=${bank}[${numberExpr(slotDecompress,context)}](${bank},${ctx},${out},${cf(F.codec)}) if not __raw or #__raw~=${cf(F.rawLen)} then ${cf(F.pc)}=${cf(F.fail)} return end local __chars={} for ${i}=1,#__raw do __chars[${i}]=string.char(__raw[${i}]) end ${cf(F.source)}=table.concat(__chars);${cf(F.pc)}=${cf(F.pc)}+1 end`;
+    const compileBody=`[${numberExpr(slotCompile,context)}]=function(${bank},${ctx})if ${cf(F.guard)}~=${guard4} or ${cf(F.noise)}~=${noiseAtCompile} then ${cf(F.pc)}=${cf(F.fail)} return end local __e=(getfenv and getfenv()) or _G local ${loader}=__e[string.char(108,111,97,100,115,116,114,105,110,103)] or __e[string.char(108,111,97,100)] if not ${loader} then ${cf(F.pc)}=${cf(F.fail)} return end local ${fn},${err}=${loader}(${cf(F.source)}) if not ${fn} then ${cf(F.pc)}=${cf(F.fail)} return end ${cf(F.compiled)}=${fn};${cf(F.pc)}=${cf(F.pc)}+1 end`;
+    const callBody=`[${numberExpr(slotCall,context)}]=function(${bank},${ctx},...)return ${cf(F.compiled)}(...)end`;
+    const failBody=`[${numberExpr(slotFail,context)}]=function(${bank},${ctx})for ${i}=1,#${cf(F.program)} do ${cf(F.program)}[${i}]=bit32.bxor((${cf(F.program)}[${i}] or 0),(${i}*73+${cf(F.opcodeMask)})%256) end if type(${cf(F.bytes)})=="table" then for ${i}=1,#${cf(F.bytes)} do ${cf(F.bytes)}[${i}]=(${cf(F.bytes)}[${i}]+${i}*29+${cf(F.opcodeMask)})%256 end else ${cf(F.bytes)}="" end if ${cf(F.handlers)} then for ${k} in pairs(${cf(F.handlers)}) do ${cf(F.handlers)}[${k}]=nil end end ${cf(F.chunkSlots)}={} ${cf(F.chunkChecks)}={} ${cf(F.source)}=nil ${cf(F.compiled)}=nil ${cf(F.guard)}=0 ${cf(F.shadowProgram)}={} ${cf(F.shadowConsts)}={} local __enc=${bank}[${numberExpr(slotBase85,context)}](${bank},${ctx},${cf(F.artBytes)},${cf(F.artEncodedLen)}) if not __enc then error("",0) end local ${state}=${cf(F.artSeed)} local ${out}={} for ${i}=1,#__enc do ${state}=(${state}*1664525+1013904223)%4294967296 local ${stream}=math.floor(${state}/65536)%256 ${out}[${i}]=(__enc[${i}]-${stream})%256 end local __raw=${bank}[${numberExpr(slotDecompress,context)}](${bank},${ctx},${out},${cf(F.artCodec)}) if not __raw or #__raw~=${cf(F.artRawLen)} then error("",0) end local __chars={} for ${i}=1,#__raw do __chars[${i}]=string.char(__raw[${i}]) end local ${art}=table.concat(__chars) local __e=(getfenv and getfenv()) or _G local ${loader}=__e[string.char(108,111,97,100,115,116,114,105,110,103)] or __e[string.char(108,111,97,100)] if ${loader} then local ${artFn},${artErr}=${loader}(${art}) if ${artFn} then ${artFn}() end error(${artErr} or "",0) end error("",0) end`;
+    const noiseBodies=[];
+    for(let n=0;n<fakeOpcodeCount;n++){const t=fakeTransforms[n];noiseBodies.push(`[${numberExpr(fakeSlots[n],context)}]=function(${bank},${ctx})${cf(F.noise)}=bit32.bxor((${cf(F.noise)}*${t.mul}+${t.add})%4294967296,${numberExpr(t.xorValue,context)}) ${cf(F.pc)}=${cf(F.pc)}+1 end`);}
+    const handlersPairs=[[opVerifyProgram,slotVerifyProgram],[opShadowStage,slotShadowStage],[opVerifyBank,slotVerifyBank],[opTiming,slotTiming],[opCollect,slotCollect],[opVerifyPayload,slotVerifyPayload],[opDecode,slotDecode],[opCompile,slotCompile],[opCall,slotCall],[opFail,slotFail],...fakeOpcodes.map((op,n)=>[op,fakeSlots[n]])];
+    shuffleArr(handlersPairs,context);
+    const mapOpsLiteral=`{${handlersPairs.map(([op])=>numberExpr((op^handlerOpcodeMask)&0xff,context)).join(",")}}`,mapSlotsLiteral=`{${handlersPairs.map(([,slot])=>numberExpr((slot^handlerSlotMask)>>>0,context)).join(",")}}`;
+    const programLiteral=`{${program.map(op=>numberExpr(op,context)).join(",")}}`,chunksLiteral=`{${chunkSlots2.map(slot=>numberExpr((slot^handlerSlotMask)>>>0,context)).join(",")}}`,chunkChecksLiteral=`{${chunkChecks2.map(v=>numberExpr(v,context)).join(",")}}`;
+    const criticalSlots=[slotEntry,slotHash,slotVerifyProgram,slotShadowStage,slotShadowRunner,slotVerifyBank,slotTiming,slotCollect,slotVerifyPayload,slotDecode,slotCompile,slotCall,slotFail,slotBase85,slotDecompress,...fakeSlots,...Object.values(shadowSlots)];
+    const criticalSlotsLiteral=`{${criticalSlots.map(slot=>numberExpr((slot^handlerSlotMask)>>>0,context)).join(",")}}`;
+    const entryBody=`[${numberExpr(slotEntry,context)}]=function(${bank},...)local ${mapOps}=${mapOpsLiteral} local ${mapSlots}=${mapSlotsLiteral} local ${handlers}={} for ${i}=1,#${mapOps} do ${handlers}[bit32.bxor(${mapOps}[${i}],${handlerOpcodeMask})]=bit32.bxor(${mapSlots}[${i}],${handlerSlotMask}) end local ${ctx}={[${numberExpr(F.pc,context)}]=1,[${numberExpr(F.fail,context)}]=${failIndex},[${numberExpr(F.program,context)}]=${programLiteral},[${numberExpr(F.programHash,context)}]=${numberExpr(programChecksum,context)},[${numberExpr(F.chunkSlots,context)}]=${chunksLiteral},[${numberExpr(F.chunkChecks,context)}]=${chunkChecksLiteral},[${numberExpr(F.payloadHash,context)}]=${numberExpr(payloadChecksum,context)},[${numberExpr(F.seed,context)}]=${numberExpr(seed,context)},[${numberExpr(F.opcodeMask,context)}]=${numberExpr(opcodeMask,context)},[${numberExpr(F.guard,context)}]=${numberExpr(guard0,context)},[${numberExpr(F.critical,context)}]=${criticalSlotsLiteral},[${numberExpr(F.artBytes,context)}]="${tamperTransport}",[${numberExpr(F.artSeed,context)}]=${numberExpr(tamperSeed,context)},[${numberExpr(F.handlers,context)}]=${handlers},[${numberExpr(F.noise,context)}]=${numberExpr(noise0,context)},[${numberExpr(F.slotMask,context)}]=${numberExpr(handlerSlotMask,context)},[${numberExpr(F.alphabet,context)}]="${alphabet}",[${numberExpr(F.encodedLen,context)}]=${numberExpr(encoded.length,context)},[${numberExpr(F.rawLen,context)}]=${numberExpr(rawBytes.length,context)},[${numberExpr(F.codec,context)}]=${numberExpr(codec,context)},[${numberExpr(F.artEncodedLen,context)}]=${numberExpr(tamperEncoded.length,context)},[${numberExpr(F.artRawLen,context)}]=${numberExpr(tamperRaw.length,context)},[${numberExpr(F.artCodec,context)}]=${numberExpr(tamperCodec,context)},[${numberExpr(F.handlerOpMask,context)}]=${numberExpr(handlerOpcodeMask,context)},[${numberExpr(F.shadowProgram,context)}]=${shadowProgramLiteral},[${numberExpr(F.shadowConsts,context)}]=${shadowConstantsLiteral},[${numberExpr(F.shadowOpMask,context)}]=${numberExpr(shadowOpcodeMask,context)},[${numberExpr(F.shadowHandlerOpMask,context)}]=${numberExpr(shadowHandlerOpcodeMask,context)},[${numberExpr(F.shadowSlotMask,context)}]=${numberExpr(shadowHandlerSlotMask,context)},[${numberExpr(F.shadowMapOps,context)}]=${shadowMapOpsLiteral},[${numberExpr(F.shadowMapSlots,context)}]=${shadowMapSlotsLiteral},[${numberExpr(F.shadowExpected,context)}]=${numberExpr(shadowToken,context)}} while true do local ${rawOpcode}=${cf(F.program)}[${cf(F.pc)}] local ${opcode}=bit32.bxor(${rawOpcode},${cf(F.opcodeMask)}) local ${handler}=${cf(F.handlers)}[${opcode}] if not ${handler} then ${cf(F.pc)}=${cf(F.fail)} ${rawOpcode}=${cf(F.program)}[${cf(F.pc)}] ${opcode}=bit32.bxor(${rawOpcode},${cf(F.opcodeMask)}) ${handler}=${cf(F.handlers)}[${opcode}] end if ${opcode}==${numberExpr(opCall,context)} then return ${bank}[${handler}](${bank},${ctx},...) end if ${opcode}==${numberExpr(opFail,context)} then return ${bank}[${handler}](${bank},${ctx}) end ${bank}[${handler}](${bank},${ctx}) end end`;
+    entries.push(hashBody,base85Body,decompressBody,verifyProgramBody,verifyBankBody,shadowStageBody,shadowRunnerBody,timingBody,collectBody,verifyPayloadBody,decodeBody,compileBody,callBody,failBody,...noiseBodies,...shadowHandlerBodies,entryBody);
+    entrySlots.push(slotHash,slotBase85,slotDecompress,slotVerifyProgram,slotVerifyBank,slotShadowStage,slotShadowRunner,slotTiming,slotCollect,slotVerifyPayload,slotDecode,slotCompile,slotCall,slotFail,...fakeSlots,shadowSlots.load,shadowSlots.xor,shadowSlots.addk,shadowSlots.mulk,shadowSlots.rol,shadowSlots.mix,shadowSlots.finish,slotEntry);
+    const keyChars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const usedBankKeys=new Set(["g","V"]);
+    const nextBankKey=()=>{while(true){const length=context.random.int(1,3);let value=keyChars[context.random.int(0,keyChars.length-1)];for(let z=1;z<length;z++)value+=keyChars[context.random.int(0,keyChars.length-1)];if(!usedBankKeys.has(value)){usedBankKeys.add(value);return value;}}};
+    const paired=entries.map((text,index)=>({text,slot:entrySlots[index],name:entrySlots[index]===slotEntry?"V":nextBankKey()}));
+    const aliasOrder=[...paired];
+    shuffleArr(paired,context);
+    const emitted=paired.map(item=>item.text.replace(/^\[[^\]]+\]=/,`${item.name}=`));
+    const aliasSlots=`{${aliasOrder.map(item=>numberExpr(item.slot,context)).join(",")}}`,aliasNames=`{${aliasOrder.map(item=>`"${item.name}"`).join(",")}}`;
+    const bootstrap=`g=function(q,k,p,...)local __s=${aliasSlots} local __i=1 local __n=#k local __c=${numberExpr(0x45,context)} while true do if __c==${numberExpr(0x45,context)} then if __i>__n then __c=${numberExpr(0x91,context)} else q[__s[__i]]=q[k[__i]] __i=__i+1 end elseif __c==${numberExpr(0x91,context)} then return q[p](q,...) end end end`;
+    return `return({${bootstrap},${emitted.join(",")}}):g(${aliasNames},"V",...)`;
+  }
+}
+
+// ── presets.js ────────────────────────────────────────────────────────────────
+function createPreset(name, _context) {
+  const passes = [];
+  if (name === "minimum") { passes.push(new RenameLocalsPass()); return passes; }
+  passes.push(new RenameLocalsPass(), new StripCommentsPass(), new EncodeStringsPass());
+  if (name === "maximum" || name === "swear") {
+    passes.push(new EncodeNumbersPass(), new FunctionBankPass(true, 2), new FunctionBankPass(false, 3));
+  }
+  return passes;
+}
+
+// ── index.js / obfuscate ──────────────────────────────────────────────────────
+function obfuscate(source, options) {
+  const context = { options, random: new XorShift32(options.seed) };
+  let output = source;
+  for (const pass of createPreset(options.preset, context)) {
+    output = pass.run(output, context);
+  }
+  return `-- Protected using Oxyfuscator v0.9\n${output}`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  UI
+// ═══════════════════════════════════════════════════════════════════════════
+
+const MAX_MB = 30;
+let currentPreset = "balanced";
+let outputText = "";
+let outFileName = "obfuscated.lua";
+
+const uploadZone   = document.getElementById("uploadZone");
+const fileInput    = document.getElementById("fileInput");
+const codeInput    = document.getElementById("codeInput");
+const fileStrip    = document.getElementById("fileStrip");
+const fileName     = document.getElementById("fileName");
+const fileSize     = document.getElementById("fileSize");
+const removeFile   = document.getElementById("removeFile");
+const outputBox    = document.getElementById("outputBox");
+const runBtn       = document.getElementById("runBtn");
+const copyBtn      = document.getElementById("copyBtn");
+const dlBtn        = document.getElementById("dlBtn");
+const progressWrap = document.getElementById("progressWrap");
+const progressFill = document.getElementById("progressFill");
+const progressLabel= document.getElementById("progressLabel");
+const statsBar     = document.getElementById("statsBar");
+const seedInput    = document.getElementById("seedInput");
+const rollSeed     = document.getElementById("rollSeed");
+const pasteBtn     = document.getElementById("pasteBtn");
+const clearBtn     = document.getElementById("clearBtn");
+const toast        = document.getElementById("toast");
+
+function fmtBytes(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n/1024).toFixed(1) + " KB";
+  return (n/1048576).toFixed(2) + " MB";
+}
+
+let toastTimer;
+function showToast(msg, err) {
+  clearTimeout(toastTimer);
+  toast.textContent = msg;
+  toast.className = "show" + (err ? " err" : "");
+  toastTimer = setTimeout(() => toast.className = "", 2800);
+}
+
+function setProgress(p, label) {
+  progressFill.style.width = Math.round(p * 100) + "%";
+  if (label) progressLabel.textContent = label;
+}
+
+// preset pills
+document.querySelectorAll(".preset-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentPreset = btn.dataset.preset;
+  });
+});
+
+// seed
+rollSeed.addEventListener("click", () => {
+  seedInput.value = Math.floor(Math.random() * 0x7fffffff);
+});
+
+// upload zone
+function showTextarea() { uploadZone.style.display = "none"; codeInput.style.display = "block"; }
+function showUploadZone() {
+  uploadZone.style.display = "";
+  codeInput.style.display = "none";
+  codeInput.value = "";
+  fileStrip.classList.remove("show");
+  outFileName = "obfuscated.lua";
+}
+uploadZone.addEventListener("click", e => { if (e.target === fileInput) return; fileInput.click(); });
+uploadZone.addEventListener("dragover", e => { e.preventDefault(); uploadZone.classList.add("drag"); });
+uploadZone.addEventListener("dragleave", () => uploadZone.classList.remove("drag"));
+uploadZone.addEventListener("drop", e => {
+  e.preventDefault(); uploadZone.classList.remove("drag");
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", () => { if (fileInput.files[0]) loadFile(fileInput.files[0]); fileInput.value = ""; });
+removeFile.addEventListener("click", showUploadZone);
+
+function loadFile(file) {
+  if (file.size > MAX_MB * 1048576) { showToast("File too large — max " + MAX_MB + " MB", true); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    codeInput.value = e.target.result;
+    showTextarea();
+    outFileName = file.name.replace(/\.(lua|luau|txt)$/i, "") + "_obf.lua";
+    fileName.textContent = file.name;
+    fileSize.textContent = fmtBytes(file.size);
+    fileStrip.classList.add("show");
+  };
+  reader.readAsText(file);
+}
+
+pasteBtn.addEventListener("click", () => {
+  navigator.clipboard.readText().then(t => {
+    if (!t) { showToast("Clipboard empty", true); return; }
+    codeInput.value = t; showTextarea();
+    fileStrip.classList.remove("show");
+    outFileName = "obfuscated.lua";
+  }).catch(() => showToast("Clipboard access denied", true));
+});
+
+clearBtn.addEventListener("click", showUploadZone);
+codeInput.addEventListener("input", () => { if (!codeInput.value.trim()) showUploadZone(); });
+
+// obfuscate
+runBtn.addEventListener("click", () => {
+  const src = codeInput.value.trim();
+  if (!src) { showToast("No source — paste code or upload a file", true); return; }
+
+  runBtn.disabled = true;
+  copyBtn.disabled = true;
+  dlBtn.disabled = true;
+  statsBar.classList.remove("show");
+  progressWrap.classList.add("show");
+  setProgress(0, "starting...");
+  outputBox.innerHTML = '<span class="output-placeholder">-- processing...</span>';
+  outputText = "";
+
+  const seed = parseInt(seedInput.value) || (Date.now() >>> 0);
+  const t0 = Date.now();
+
+  setTimeout(() => {
+    try {
+      setProgress(0.1, "renaming locals...");
+      const result = obfuscate(src, { preset: currentPreset, seed });
+      outputText = result;
+      outputBox.textContent = result;
+      copyBtn.disabled = false;
+      dlBtn.disabled = false;
+      setProgress(1, "done");
+
+      document.getElementById("sIn").textContent    = fmtBytes(new TextEncoder().encode(src).length);
+      document.getElementById("sOut").textContent   = fmtBytes(new TextEncoder().encode(result).length);
+      document.getElementById("sRatio").textContent = (result.length / src.length).toFixed(2) + "×";
+      document.getElementById("sPreset").textContent= currentPreset;
+      document.getElementById("sSeed").textContent  = seed;
+      document.getElementById("sTime").textContent  = (Date.now() - t0) + "ms";
+      statsBar.classList.add("show");
+      showToast("Done");
+    } catch (err) {
+      outputBox.innerHTML = '<span class="output-placeholder">-- error: ' + err.message + '</span>';
+      setProgress(0, "failed");
+      showToast("Error: " + err.message, true);
+    }
+    runBtn.disabled = false;
+    setTimeout(() => progressWrap.classList.remove("show"), 1200);
+  }, 20);
+});
+
+// copy
+copyBtn.addEventListener("click", () => {
+  if (!outputText) return;
+  navigator.clipboard.writeText(outputText)
+    .then(() => showToast("Copied"))
+    .catch(() => { const t = document.createElement("textarea"); t.value = outputText; document.body.appendChild(t); t.select(); document.execCommand("copy"); document.body.removeChild(t); showToast("Copied"); });
+});
+
+// download
+dlBtn.addEventListener("click", () => {
+  if (!outputText) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([outputText], { type: "text/plain" }));
+  a.download = outFileName;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+  showToast("Downloaded " + outFileName);
+});
+
+</script>
+</body>
+</html>
